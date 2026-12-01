@@ -12,7 +12,7 @@ const CACHE = { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
-  const count = Math.max(1, Math.min(10, parseInt(searchParams.get("count") ?? "5", 10) || 5))
+  const count = Math.max(1, Math.min(100, parseInt(searchParams.get("count") ?? "5", 10) || 5))
 
   const config = getMetaStreamerVariant()
   const range = resolveVariantRange(config, searchParams)
