@@ -1,13 +1,49 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { Russo_One } from "next/font/google"
 
 type Player = { id: string; username: string; wagered: number; rank: number; prize: number }
 type Feed = { range: { startAt: string; endAt: string }; players: Player[] }
 
+const tag = Russo_One({ weight: "400", subsets: ["latin"] })
+
 const POLL_MS = 5 * 60 * 1000 // matches the 5-minute CDN cache; data only changes every ~15 min
 const mask = (n: string) => (n.length <= 3 ? n : `${n.slice(0, 3)}***${n.slice(-3)}`)
 const usd = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 })
+
+function hueFor(name: string) {
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return 85 + (h % 80)
+}
+
+/** Colour recipe per rank: bright neon pills for the podium, dark glass for the rest. */
+function look(rank: number) {
+  if (rank === 1)
+    return {
+      row: "bg-gradient-to-b from-[#B8FF66] to-[#78FF00] text-[#0a1405] shadow-[0_4px_0_#4DB800,0_0_22px_rgba(120,255,0,0.45)]",
+      chip: "bg-[#0a1405]/85 text-[#78FF00]",
+      prize: "bg-[#0a1405] text-[#78FF00]",
+    }
+  if (rank === 2)
+    return {
+      row: "bg-gradient-to-b from-[#D8FFA0] to-[#A6F04A] text-[#0a1405] shadow-[0_4px_0_#6fae20]",
+      chip: "bg-[#0a1405]/85 text-[#B8FF66]",
+      prize: "bg-[#0a1405] text-[#B8FF66]",
+    }
+  if (rank === 3)
+    return {
+      row: "bg-gradient-to-b from-[#58C70A] to-[#3a9a00] text-white shadow-[0_4px_0_#226600]",
+      chip: "bg-[#0a1405]/80 text-[#78FF00]",
+      prize: "bg-[#0a1405] text-[#78FF00]",
+    }
+  return {
+    row: "border border-[#78FF00]/25 bg-gradient-to-b from-[#14260b]/95 to-[#0d1a08]/95 text-white shadow-[0_4px_0_#050a03]",
+    chip: "border border-[#78FF00]/30 bg-[#78FF00]/10 text-[#B8FF66]",
+    prize: "bg-[#78FF00]/15 text-[#78FF00]",
+  }
+}
 
 export default function OverlayClient() {
   const [feed, setFeed] = useState<Feed | null>(null)
@@ -44,50 +80,61 @@ export default function OverlayClient() {
   return (
     <>
       <style>{`html,body{background:transparent !important;overflow:hidden}`}</style>
-      <div
-        style={{
-          width: 460,
-          padding: 16,
-          color: "white",
-          fontFamily: "system-ui, sans-serif",
-          textShadow: "0 2px 6px rgba(0,0,0,0.9)",
-        }}
-      >
-        <div
-          style={{
-            background: "rgba(0,0,0,0.72)",
-            border: "2px solid #78FF00",
-            borderRadius: 16,
-            padding: "14px 16px",
-            boxShadow: "0 0 24px rgba(120,255,0,0.35)",
-          }}
-        >
-          <div style={{ color: "#78FF00", fontWeight: 900, letterSpacing: 3, fontSize: 18 }}>STREAMING SHACK</div>
-          <div style={{ fontSize: 12, opacity: 0.75, marginBottom: 10 }}>
-            Metaspins Wager Race{feed ? ` · ${feed.range.startAt} → ${feed.range.endAt}` : ""}
+      <div className="w-[520px] p-4">
+        <div className="rounded-[1.75rem] border border-[#78FF00]/50 bg-[#050a03]/80 px-4 pb-4 pt-3 shadow-[0_0_40px_rgba(120,255,0,0.25)] backdrop-blur-md">
+          <div className={`mb-3 flex items-center gap-2.5 px-1 text-sm uppercase tracking-[0.3em] text-[#78FF00] ${tag.className}`}>
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#78FF00] opacity-70" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#78FF00]" />
+            </span>
+            Streaming Shack
           </div>
+
           {(!feed || feed.players.length === 0) && (
-            <div style={{ opacity: 0.7, padding: "8px 0" }}>{feed ? "Waiting for players…" : "Loading…"}</div>
+            <div className="px-1 py-3 text-sm text-white/60">{feed ? "Waiting for players…" : "Loading…"}</div>
           )}
-          {feed?.players.map((p) => (
-            <div
-              key={p.id}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                padding: "7px 0",
-                borderTop: p.rank === 1 ? "none" : "1px solid rgba(255,255,255,0.12)",
-              }}
-            >
-              <div style={{ width: 34, fontWeight: 900, color: "#78FF00", fontSize: 18 }}>#{p.rank}</div>
-              <div style={{ flex: 1, fontWeight: 700, fontSize: 17 }}>{mask(p.username)}</div>
-              <div style={{ fontSize: 15, opacity: 0.9 }}>${usd(p.wagered)}</div>
-              {p.prize > 0 && (
-                <div style={{ width: 70, textAlign: "right", fontWeight: 800, color: "#78FF00" }}>${usd(p.prize)}</div>
-              )}
-            </div>
-          ))}
+
+          <ol className="flex flex-col gap-2.5">
+            {feed?.players.map((p) => {
+              const c = look(p.rank)
+              const h = hueFor(p.username)
+              return (
+                <li
+                  key={p.id}
+                  className={`grid grid-cols-[1.75rem_2.5rem_minmax(0,1fr)_auto_auto] items-center gap-x-3 rounded-2xl px-3 py-2.5 ${c.row}`}
+                >
+                  <span className={`text-center text-xl tabular-nums ${tag.className}`}>{p.rank}</span>
+                  <span
+                    className={`flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/30 text-base text-white ${tag.className}`}
+                    style={{
+                      background: `radial-gradient(circle at 30% 25%, hsl(${h} 95% 62%), hsl(${h + 20} 90% 30%) 62%, hsl(${h + 30} 90% 14%))`,
+                      boxShadow: "inset 0 -4px 8px rgba(0,0,0,0.45), inset 0 3px 5px rgba(255,255,255,0.35)",
+                      textShadow: "0 2px 3px rgba(0,0,0,0.65)",
+                    }}
+                  >
+                    {p.username.charAt(0).toUpperCase()}
+                  </span>
+                  <span className={`truncate text-lg uppercase tracking-[0.08em] ${tag.className}`}>{mask(p.username)}</span>
+                  <span className={`inline-flex items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-2.5 ${c.chip}`}>
+                    <span
+                      className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black text-[#7a5200]"
+                      style={{ background: "radial-gradient(circle at 35% 30%, #FFF3A0, #F2B91E 70%)" }}
+                    >
+                      $
+                    </span>
+                    <span className={`text-sm tabular-nums ${tag.className}`}>{usd(p.wagered)}</span>
+                  </span>
+                  <span className="min-w-[4.25rem] text-right">
+                    {p.prize > 0 && (
+                      <span className={`inline-block rounded-full px-2.5 py-1 text-xs tabular-nums ${c.prize} ${tag.className}`}>
+                        ${usd(p.prize)}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
         </div>
       </div>
     </>
