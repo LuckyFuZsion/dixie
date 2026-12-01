@@ -263,3 +263,21 @@
     display: flex !important;
   }
 }
+
+/* /meta leaderboard row entrance */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [style*="fadeInUp"] {
+    animation: none !important;
+  }
+}

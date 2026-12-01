@@ -28,6 +28,8 @@ export type LeaderboardTheme = {
   dateAccent: string
   prizeAmount: string
   countdownLabelClass: string
+  /** Optional card styling for each countdown unit (days/hours/mins/secs). */
+  countdownTileClass?: string
 }
 
 export const LEADERBOARD_THEMES: Record<LeaderboardThemeId, LeaderboardTheme> = {
@@ -85,8 +87,8 @@ export const LEADERBOARD_THEMES: Record<LeaderboardThemeId, LeaderboardTheme> = 
     titleClass: "text-white [text-shadow:0_0_24px_rgba(120,255,0,0.35)]",
     logoImageClass: "opacity-100 drop-shadow-[0_0_28px_rgba(120,255,0,0.55)]",
     podiumCardBg:
-      "bg-[#050805] border border-[#78FF00]/35 shadow-[inset_0_0_40px_rgba(120,255,0,0.04)]",
-    podiumCardShadow: "shadow-[0_0_32px_rgba(120,255,0,0.18)]",
+      "bg-gradient-to-b from-[#12230a] via-[#070d05] to-[#030503] border border-[#78FF00]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),inset_0_0_40px_rgba(120,255,0,0.05)]",
+    podiumCardShadow: "shadow-[0_10px_50px_rgba(120,255,0,0.18)]",
     podiumWagerBadge:
       "bg-[#78FF00]/10 text-[#D4FF8A] border-[#78FF00]/50 shadow-[0_0_16px_rgba(120,255,0,0.35)]",
     podiumRingFirst: "ring-2 ring-[#78FF00] shadow-[0_0_20px_rgba(120,255,0,0.5)]",
@@ -104,6 +106,8 @@ export const LEADERBOARD_THEMES: Record<LeaderboardThemeId, LeaderboardTheme> = 
     dateAccent: "text-[#78FF00]",
     prizeAmount: "text-[#B8FF66]",
     countdownLabelClass: "text-[#78FF00]/70",
+    countdownTileClass:
+      "rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.01] py-3 backdrop-blur-sm",
   },
   daler: {
     subtitleClass: "text-[#A855F7]/90 tracking-[0.18em] uppercase text-xs md:text-sm",

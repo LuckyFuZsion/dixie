@@ -1,21 +1,13 @@
 "use client"
 
 import Image from "next/image"
-import FuturisticBackground from "@/components/futuristic-background"
+import MetaBackground from "@/components/meta-background"
 import MetaLeaderboard from "@/components/meta-leaderboard"
 
 export default function MetaPage() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-black flex flex-col">
-      <div
-        className="pointer-events-none fixed inset-0 z-0 opacity-30"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(120,255,0,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(120,255,0,0.04) 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
-        }}
-      />
-      <FuturisticBackground variant="meta" />
+      <MetaBackground />
 
       <div className="relative z-10 flex-1">
         <div className="flex justify-center px-4 pt-8 pb-4 md:pt-10 md:pb-6">

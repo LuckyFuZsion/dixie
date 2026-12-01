@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import Image from "next/image"
 import { Trophy } from "lucide-react"
 import { maskUsername, type LeaderboardEntry } from "@/hooks/create-leaderboard-hook"
@@ -40,6 +41,16 @@ type LeaderboardPanelProps = {
   topThree: LeaderboardEntry[]
   rest: LeaderboardEntry[]
   fallbackPodiumPrizes: { first: number; second: number; third: number }
+  /** Optional extras (used by /meta). Omitted => panel renders exactly as before. */
+  topSlot?: ReactNode
+  bottomSlot?: ReactNode
+  renderEntryExtra?: (entry: LeaderboardEntry, prev: LeaderboardEntry | undefined, where: "podium" | "row") => ReactNode
+  /** Replaces the default row markup for ranks 4+ (used by /meta). */
+  renderRow?: (entry: LeaderboardEntry, prev: LeaderboardEntry | undefined, index: number) => ReactNode
+  /** Replaces the podium AND the row list with one custom list of all ranks (used by /meta). */
+  renderList?: (all: LeaderboardEntry[]) => ReactNode
+  /** Replaces the whole title / race-period / countdown block (used by /meta). */
+  renderHeader?: () => ReactNode
 }
 
 function podiumRingClass(rank: number, theme: LeaderboardTheme): string {
@@ -52,10 +63,12 @@ function PodiumPlaceCard({
   p,
   currency,
   theme,
+  extra,
 }: {
   p: LeaderboardEntry
   currency: (n: number) => string
   theme: LeaderboardTheme
+  extra?: ReactNode
 }) {
   const sizeClass = p.rank === 1 ? "h-72" : "h-64"
   return (
@@ -82,6 +95,7 @@ function PodiumPlaceCard({
         <div className={`text-2xl font-black ${theme.prizeAmount}`} style={{ fontFamily: "var(--font-future)" }}>
           ${p.prize.toLocaleString()}
         </div>
+        {extra}
       </div>
     </div>
   )
@@ -118,12 +132,25 @@ export default function LeaderboardPanel({
   topThree,
   rest,
   fallbackPodiumPrizes,
+  topSlot,
+  bottomSlot,
+  renderEntryExtra,
+  renderRow,
+  renderList,
+  renderHeader,
 }: LeaderboardPanelProps) {
   const theme = getLeaderboardTheme(branding.theme)
+  const all = [...topThree, ...rest]
+  const prevOf = (e: LeaderboardEntry) => (e.rank > 1 ? all[e.rank - 2] : undefined)
+  const podiumExtra = (e: LeaderboardEntry) => renderEntryExtra?.(e, prevOf(e), "podium")
 
   return (
     <div className="relative overflow-visible">
       <div className="relative z-10 overflow-visible">
+        {renderHeader ? (
+          renderHeader()
+        ) : (
+        <>
         <div className="text-center mb-10">
           <div className="flex justify-center mb-6">
             {branding.logo ? (
@@ -221,9 +248,9 @@ export default function LeaderboardPanel({
                   { label: "secs", value: timeLeft.seconds },
                 ] as const
               ).map((t) => (
-                <div key={t.label} className="text-center">
+                <div key={t.label} className={`text-center ${theme.countdownTileClass ?? ""}`}>
                   <div
-                    className={`text-2xl sm:text-3xl md:text-5xl font-extrabold drop-shadow-lg ${theme.dateAccent}`}
+                    className={`text-2xl sm:text-3xl md:text-5xl font-extrabold tabular-nums drop-shadow-lg ${theme.dateAccent}`}
                     style={{ fontFamily: "var(--font-future)", textShadow: "2px 2px 4px rgba(0,0,0,0.2)" }}
                   >
                     {t.value}
@@ -239,30 +266,36 @@ export default function LeaderboardPanel({
             </div>
           </div>
         )}
+        </>
+        )}
 
+        {topSlot}
+
+        {!renderList && (
+        <>
         <div className="flex flex-col md:hidden justify-center items-stretch gap-4 mb-8 px-1">
           {[0, 1, 2].map((idx) => {
             const p = topThree[idx]
             if (!p) return <div key={`empty-m-${idx}`} className="w-full max-w-[18rem] mx-auto" />
-            return <PodiumPlaceCard key={`m-${p.id}`} p={p} currency={currency} theme={theme} />
+            return <PodiumPlaceCard key={`m-${p.id}`} p={p} currency={currency} theme={theme} extra={podiumExtra(p)} />
           })}
         </div>
 
         <div className="hidden md:flex lg:hidden flex-col gap-4 mb-8 px-2 w-full max-w-3xl mx-auto">
           {topThree[0] && (
             <div className="flex justify-center w-full">
-              <PodiumPlaceCard p={topThree[0]} currency={currency} theme={theme} />
+              <PodiumPlaceCard p={topThree[0]} currency={currency} theme={theme} extra={podiumExtra(topThree[0])} />
             </div>
           )}
           <div className="grid grid-cols-2 gap-3 sm:gap-4 w-full">
             {topThree[1] && (
               <div className="min-w-0 flex justify-center">
-                <PodiumPlaceCard p={topThree[1]} currency={currency} theme={theme} />
+                <PodiumPlaceCard p={topThree[1]} currency={currency} theme={theme} extra={podiumExtra(topThree[1])} />
               </div>
             )}
             {topThree[2] && (
               <div className="min-w-0 flex justify-center">
-                <PodiumPlaceCard p={topThree[2]} currency={currency} theme={theme} />
+                <PodiumPlaceCard p={topThree[2]} currency={currency} theme={theme} extra={podiumExtra(topThree[2])} />
               </div>
             )}
           </div>
@@ -309,11 +342,14 @@ export default function LeaderboardPanel({
                   <div className={`text-xl lg:text-2xl xl:text-3xl font-black ${theme.prizeAmount}`} style={{ fontFamily: "var(--font-future)" }}>
                     ${p.prize.toLocaleString()}
                   </div>
+                  {podiumExtra(p)}
                 </div>
               </div>
             )
           })}
         </div>
+        </>
+        )}
 
         <div className="flex items-center justify-end mb-4 pr-0 md:pr-2 gap-3">
           <button
@@ -328,8 +364,16 @@ export default function LeaderboardPanel({
           </button>
         </div>
 
+        {renderList ? (
+          <div className="mb-16">{renderList(all)}</div>
+        ) : (
         <div className="flex flex-col items-center gap-3 md:gap-4 mb-16">
-          {rest.map((p) => (
+          {rest.map((p, i) =>
+            renderRow ? (
+              <div key={p.id} className="w-full flex justify-center px-2 md:px-4">
+                {renderRow(p, prevOf(p), i)}
+              </div>
+            ) : (
             <div key={p.id} className="relative group w-full max-w-[64rem] mx-2 md:mx-4">
               <div className={`absolute -inset-1 ${theme.rowGlowGradient} rounded-2xl blur-sm opacity-20 group-hover:opacity-40 transition`} />
               <div className={`relative rounded-2xl px-4 md:px-6 py-4 md:py-5 border flex flex-col md:flex-row md:items-center md:justify-between gap-3 ${theme.rowBg} ${theme.rowBorder} ${theme.rowShadow}`}>
@@ -348,6 +392,7 @@ export default function LeaderboardPanel({
                   <div className="text-white text-base md:text-xl font-bold" style={{ fontFamily: "var(--font-future)" }}>
                     {maskUsername(p.username)}
                   </div>
+                  {renderEntryExtra?.(p, prevOf(p), "row")}
                 </div>
                 <div className="flex items-center gap-4 md:gap-8 self-end md:self-auto">
                   <div className="text-white/70 text-sm">Wagered</div>
@@ -360,8 +405,11 @@ export default function LeaderboardPanel({
                 </div>
               </div>
             </div>
-          ))}
+            )
+          )}
         </div>
+        )}
+        {bottomSlot}
       </div>
     </div>
   )
