@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The site root shows the Metaspins leaderboard (URL stays "/"); /meta keeps working too.
+  async rewrites() {
+    return { beforeFiles: [{ source: "/", destination: "/meta" }] }
+  },
   async redirects() {
     return [
       { source: "/login", destination: "/", permanent: false },

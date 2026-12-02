@@ -15,7 +15,7 @@ import {
 } from "@/lib/leaderboard-variants"
 
 /** Bump when OG assets change so social crawlers fetch fresh previews. */
-const OG_IMAGE_CACHE_VERSION = "14"
+const OG_IMAGE_CACHE_VERSION = "15"
 
 const OG_SITE_NAMES: Record<SnapshotVariantId, string> = {
   bombastic: "Streaming Shack and Diamond Dixie",
@@ -34,7 +34,7 @@ const OG_IMAGES: Record<SnapshotVariantId, { path: string; alt: string }> = {
     alt: "Streaming Shack 5K Wager Race — BitFortune promotional banner",
   },
   meta: {
-    path: "/metaspins-og.png",
+    path: "/metaspins-race-og.jpg",
     alt: "Streaming Shack Metaspins Wager Race — promotional banner",
   },
   daler: {
